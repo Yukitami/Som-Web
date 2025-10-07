@@ -1,0 +1,50 @@
+* SOM Traner
+
+An interactive Self-Organizing Map (SOM) training platform with a retro-styled web interface, a Node.js backend, and a C engine for high-performance SOM training.
+
+Upload datasets, train SOMs in the browser, visualize U-Matrices and label grids, and run predictions.
+
+** Web Interface
+- Upload CSV datasets for training
+
+- Configure SOM parameters (grid size, iterations, learning rate, radius, toroidal topology)
+
+- Visualize results:
+
+- U-Matrix for cluster structure
+
+- Label Grid with color-coded classes
+
+- Predict with trained models:
+
+- Vector → BMU + nearest neighbors
+
+- Label → average weights + positions
+** Backend
+Express server with CORS
+
+Handles CSV and model uploads via Multer
+
+Orchestrates SOM training by calling the C backend
+
+Exposes REST endpoints:
+
+- /train → train a model
+
+- /predict-vector → predict BMU + neighbors for vectors
+
+- /predict-label → get weights + positions for a label
+
+- /upload-model → load a pre-trained model
+
+- /download/json/:id and /download/csv/:id → export trained models
+** C Engine
+- Parses and normalizes datasets
+
+- Initializes SOM grids
+
+- Trains efficiently with OpenMP parallelization
+
+- Handles label propagation
+
+- Outputs model state for web visualization
