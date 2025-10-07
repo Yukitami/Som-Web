@@ -1,6 +1,6 @@
 * SOM Traner
 
-An interactive Self-Organizing Map (SOM) training platform with a retro-styled web interface, a Node.js backend, and a C engine for high-performance SOM training.
+An interactive Self-Organizing Map (SOM) training platform with a web interface, a Node.js backend, and a C engine for high-performance SOM training.
 
 Upload datasets, train SOMs in the browser, visualize U-Matrices and label grids, and run predictions.
 
@@ -37,7 +37,7 @@ Exposes REST endpoints:
 
 - /upload-model → load a pre-trained model
 
-- /download/json/:id and /download/csv/:id → export trained models
+- //download/json/:id and /download/csv/:id → export trained models
 ** C Engine
 - Parses and normalizes datasets
 
