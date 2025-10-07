@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOM Trainer – Noematon</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'VT323', monospace;
+            background: radial-gradient(circle at top, #1C1C1C 0%, #0D0D0D 100%);
+            color: #FFF8E7; /* cosmic latte */
+            margin: 0;
+            padding: 20px;
+            text-shadow: 0 0 5px rgba(255, 248, 231, 0.6);
+        }
+        h1, h2, h3 {
+            font-family: 'Press Start 2P', cursive;
+            color: #FFD700; /* galactic gold */
+            text-shadow: 0 0 8px #FFF8E7, 0 0 12px #FFD700;
+        }
+        section {
+            background: rgba(20, 20, 20, 0.85);
+            padding: 15px;
+            margin: 20px auto;
+            border-radius: 12px;
+            border: 2px solid #FFF8E7;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
+            max-width: 800px;
+        }
+        input, select, textarea, button {
+            font-family: 'VT323', monospace;
+            font-size: 16px;
+            background: #0D0D0D;
+            color: #FFF8E7;
+            border: 2px solid #FFD700;
+            padding: 8px;
+            margin: 8px 0;
+            border-radius: 6px;
+            box-shadow: 0 0 5px rgba(255, 248, 231, 0.3);
+        }
+        button {
+            background: #FFD700;
+            color: #0D0D0D;
+            font-family: 'Press Start 2P', cursive;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+        button:hover {
+            background: #87CEEB; /* retro blue */
+            transform: scale(1.05);
+            box-shadow: 0 0 12px #87CEEB;
+        }
+        button:active {
+            background: #FF69B4; /* retro pink */
+            transform: scale(0.95);
+        }
+        canvas {
+            border: 2px solid #FFD700;
+            border-radius: 8px;
+            margin: 10px 0;
+            box-shadow: 0 0 10px rgba(255, 248, 231, 0.5);
+            background: #000;
+        }
+        #notification {
+            background: rgba(0, 0, 0, 0.9);
+            padding: 12px;
+            border: 2px solid #FF69B4;
+            border-radius: 8px;
+            position: fixed;
+            top: 15px;
+            right: 15px;
+            color: #FFF8E7;
+            box-shadow: 0 0 10px #FF69B4;
+        }
+        a {
+            color: #87CEEB;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        a:hover {
+            text-shadow: 0 0 5px #FFD700;
+        }
+        /* Starfield background animation */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: transparent url('https://www.transparenttextures.com/patterns/stardust.png') repeat;
+            opacity: 0.2;
+            animation: twinkle 6s infinite alternate;
+            z-index: -1;
+        }
+        @keyframes twinkle {
+            from { opacity: 0.15; }
+            to { opacity: 0.3; }
+        }
+        /* Result panels (console readouts) */
+        .result-box {
+            background: rgba(15, 15, 15, 0.95);
+            border: 2px solid #FFD700;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+            box-shadow: 0 0 12px rgba(255, 215, 0, 0.6);
+            color: #FFF8E7;
+            text-align: left;
+            font-size: 14px;
+            position: relative;
+            overflow: hidden;
+        }
+        /* CRT scanline effect */
+        .result-box::after {
+            content: "";
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: repeating-linear-gradient(
+                to bottom,
+                rgba(255, 255, 255, 0.04),
+                rgba(255, 255, 255, 0.04) 1px,
+                transparent 2px,
+                transparent 3px
+            );
+            pointer-events: none;
+        }
+        /* Subheaders inside results */
+        .result-box h3, .result-box h4 {
+            color: #87CEEB; /* retro blue */
+            text-shadow: 0 0 5px #FFD700;
+            font-family: 'Press Start 2P', cursive;
+            margin-top: 10px;
+        }
+        /* Glow for BMU / key outputs */
+        .result-box .highlight {
+            color: #FFD700;
+            font-weight: bold;
+            text-shadow: 0 0 8px #FFD700, 0 0 12px #FF69B4;
+            animation: pulseGlow 1.5s infinite alternate;
+        }
+        /* Pulse animation */
+        @keyframes pulseGlow {
+            from { text-shadow: 0 0 4px #FFD700; }
+            to { text-shadow: 0 0 12px #FFD700, 0 0 16px #87CEEB; }
+        }
+    </style>
+</head>
+<body>
+    <h1>🚀 SOM Trainer – Noematon</h1>
+
+    <section id="model-upload">
+        <h2>Upload Pre-Trained Model</h2>
+        <form id="uploadModelForm">
+            <input type="file" name="modelFile" accept=".csv,.json" required><br>
+            <button type="button" onclick="uploadModel()">Upload Model</button>
+        </form>
+    </section>
+
+    <section id="trainer">
+        <h2>Train</h2>
+        <form id="trainForm">
+            <input type="file" name="csvFile" accept=".csv" required><br>
+            Grid Size: <input type="number" name="gridSize" value="10"><br>
+            Iterations: <input type="number" name="iterations" value="10000"><br>
+            Learning Rate: <input type="number" name="learningRate" value="0.1" step="0.01"><br>
+            Radius: <input type="number" name="initialRadius" value="5"><br>
+            Distance:
+            <select name="distanceMetric">
+                <option value="euclidean">Euclidean</option>
+                <option value="manhattan">Manhattan</option>
+            </select><br>
+            <input type="checkbox" name="isToroidal"> Toroidal<br>
+            <input type="checkbox" name="calculateLabels"> Labels<br>
+            <button type="button" onclick="trainModel()">Train</button>
+        </form>
+    </section>
+
+    <section id="visualizations">
+        <h2>Visuals</h2>
+        <div>
+            <h3>U-Matrix</h3>
+            <canvas id="uMatrixCanvas"></canvas>
+        </div>
+        <div>
+            <h3>Labels</h3>
+            <canvas id="labelGridCanvas"></canvas>
+        </div>
+    </section>
+
+    <section id="predictor">
+        <h2>Predict</h2>
+        <label for="selectModel">Select Model:</label>
+        <select id="selectModel">
+            <option value="">--Select Model--</option>
+        </select>
+        <div id="downloadOptions" style="display: none;">
+            Download: <a id="downloadJson" href="#">JSON</a> | <a id="downloadCsv" href="#">CSV</a>
+        </div>
+        <div>
+            <h3>Vector Prediction</h3>
+            <textarea id="vectorInput" rows="4" placeholder="Comma-separated vectors, one per line"></textarea><br>
+            <button type="button" onclick="predictVector()">Predict</button>
+            <div id="vectorPredictionResult" class="result-box"></div>
+        </div>
+        <div>
+            <h3>Label Prediction</h3>
+            <input type="text" id="labelInput" placeholder="Enter label"><br>
+            <button type="button" onclick="predictLabel()">Predict</button>
+            <div id="labelPredictionResult" class="result-box"></div>
+        </div>
+    </section>
+
+    <div id="notification" style="display: none;">
+        <p id="notification-message"></p>
+        <button onclick="closeNotification()">Close</button>
+    </div>
+
+    <script>
+        let loadedModels = [];
+
+        function showNotification(message) {
+            document.getElementById('notification-message').textContent = message;
+            document.getElementById('notification').style.display = 'block';
+        }
+
+        function closeNotification() {
+            document.getElementById('notification').style.display = 'none';
+        }
+
+        function addModelToSelect(modelId) {
+            if (!loadedModels.includes(modelId)) {
+                loadedModels.push(modelId);
+                const select = document.getElementById('selectModel');
+                const option = document.createElement('option');
+                option.value = modelId;
+                option.textContent = modelId;
+                select.appendChild(option);
+            }
+            document.getElementById('selectModel').value = modelId;
+            updateDownloadLinks(modelId);
+        }
+
+        function updateDownloadLinks(modelId) {
+            document.getElementById('downloadJson').href = `/download/json/${modelId}`;
+            document.getElementById('downloadJson').download = `${modelId}.json`;
+            document.getElementById('downloadCsv').href = `/download/csv/${modelId}`;
+            document.getElementById('downloadCsv').download = `${modelId}.csv`;
+            document.getElementById('downloadOptions').style.display = 'block';
+        }
+
+        async function uploadModel() {
+            const form = document.getElementById('uploadModelForm');
+            const formData = new FormData(form);
+            try {
+                const response = await fetch('/upload-model', {
+                    method: 'POST',
+                    body: formData
+                });
+                if (!response.ok) throw new Error(response.statusText);
+                const { modelId } = await response.json();
+                addModelToSelect(modelId);
+                showNotification('Model uploaded successfully with ID: ' + modelId);
+            } catch (error) {
+                console.error('Upload failed:', error);
+                showNotification('Upload failed: ' + error.message);
+            }
+        }
+
+        async function trainModel() {
+            const form = document.getElementById('trainForm');
+            const formData = new FormData(form);
+            try {
+                const response = await fetch('/train', {
+                    method: 'POST',
+                    body: formData
+                });
+                if (!response.ok) throw new Error(response.statusText);
+                const { data, modelId } = await response.json();
+                addModelToSelect(modelId);
+                renderUMatrix(data.u_matrix, data.grid_size);
+                if (data.label_grid && data.unique_labels && data.unique_labels.length > 0) {
+                    renderLabelGrid(data.label_grid, data.unique_labels, data.grid_size);
+                } else {
+                    const labelCanvas = document.getElementById('labelGridCanvas');
+                    labelCanvas.getContext('2d').clearRect(0, 0, labelCanvas.width, labelCanvas.height);
+                }
+            } catch (error) {
+                console.error('Train failed:', error);
+                showNotification('Training failed: ' + error.message);
+            }
+        }
+
+        function renderUMatrix(uMatrix, gridSize) {
+            const canvas = document.getElementById('uMatrixCanvas');
+            const cellSize = 20;
+            canvas.width = gridSize * cellSize;
+            canvas.height = gridSize * cellSize;
+            const ctx = canvas.getContext('2d');
+            for (let i = 0; i < gridSize; i++) {
+                for (let j = 0; j < gridSize; j++) {
+                    const val = uMatrix[i][j];
+                    const color = Math.floor(255 * (1 - val));
+                    ctx.fillStyle = `rgb(${color}, ${color}, ${color})`;
+                    ctx.fillRect(j * cellSize, i * cellSize, cellSize, cellSize);
+                }
+            }
+        }
+
+        function renderLabelGrid(labelGrid, uniqueLabels, gridSize) {
+            const canvas = document.getElementById('labelGridCanvas');
+            const cellSize = 20;
+            canvas.width = gridSize * cellSize;
+            canvas.height = gridSize * cellSize;
+            const ctx = canvas.getContext('2d');
+            const colors = ['#FF0000', '#00FF00', '#0000FF', '#FFFF00', '#FF00FF', '#00FFFF', '#FFA500', '#A52A2A', '#808080', '#FFC0CB'];
+            for (let i = 0; i < gridSize; i++) {
+                for (let j = 0; j < gridSize; j++) {
+                    const labelId = labelGrid[i][j];
+                    ctx.fillStyle = labelId >= 0 ? colors[labelId % colors.length] : '#FFFFFF';
+                    ctx.fillRect(j * cellSize, i * cellSize, cellSize, cellSize);
+                    if (gridSize <= 20 && labelId >= 0) {
+                        ctx.fillStyle = '#000000';
+                        ctx.font = '10px Arial';
+                        ctx.fillText(uniqueLabels[labelId].substring(0,3), j * cellSize + 2, i * cellSize + 12);
+                    }
+                }
+            }
+        }
+
+        async function predictVector() {
+            const modelId = document.getElementById('selectModel').value;
+            const vectors = document.getElementById('vectorInput').value.trim();
+
+            if (!modelId || !vectors) {
+                showNotification('Please select a model and enter at least one vector.');
+                return;
+            }
+
+            try {
+                const response = await fetch('/predict-vector', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ modelId, vectors })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Error: ${response.statusText}`);
+                }
+
+                const { predictions } = await response.json();
+                const resultDiv = document.getElementById('vectorPredictionResult');
+                resultDiv.innerHTML = '';
+
+                predictions.forEach((pred, index) => {
+                    if (pred.error) {
+                        resultDiv.innerHTML += `<p>Vector ${index + 1}: Error - ${pred.error}</p>`;
+                        return;
+                    }
+
+                    const predHtml = `
+                        <h3>Vector ${index + 1} Prediction:</h3>
+                        <p>Best Matching Unit (BMU): (${pred.bmu_x}, ${pred.bmu_y}) with label "${pred.label}"</p>
+                        <h4>Top 5 Closest Neighbors (including BMU):</h4>
+                        <ul>
+                            ${pred.closest_neighbors.map(neigh => `
+                                <li>
+                                    Position: (${neigh.x}, ${neigh.y}) | 
+                                    Distance: ${neigh.distance.toFixed(4)} | 
+                                    Label: "${neigh.label}"
+                                </li>
+                            `).join('')}
+                        </ul>
+                        <hr>
+                    `;
+                    resultDiv.innerHTML += predHtml;
+                });
+            } catch (error) {
+                console.error('Prediction failed:', error);
+                document.getElementById('vectorPredictionResult').innerHTML = `<p>Error: ${error.message}</p>`;
+            }
+        }
+
+        async function predictLabel() {
+            const modelId = document.getElementById('selectModel').value;
+            const label = document.getElementById('labelInput').value.trim();
+
+            if (!modelId || !label) {
+                showNotification('Please select a model and enter a label.');
+                return;
+            }
+
+            try {
+                const response = await fetch('/predict-label', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ modelId, label })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Error: ${response.statusText}`);
+                }
+
+                const { average_weights, positions } = await response.json();
+                const resultDiv = document.getElementById('labelPredictionResult');
+                resultDiv.innerHTML = `
+                    <p>Average Weights: ${average_weights.map(w => w.toFixed(4)).join(', ')}</p>
+                    <p>Positions: ${positions.map(p => `(${p.x}, ${p.y})`).join(', ')}</p>
+                `;
+            } catch (error) {
+                console.error('Predict label failed:', error);
+                document.getElementById('labelPredictionResult').innerHTML = `<p>Error: ${error.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>
+
