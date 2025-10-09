@@ -224,17 +224,27 @@ void init_som(Neuron ***grid, int grid_size, int num_features) {
     }
 }
 
-// --- Distance Functions ---
-double feature_distance(double *a, double *b, int n, int metric) {
+double euclidean_distance(double *a, double *b, int n) {
     double sum = 0.0;
-    if (metric == 0) { 
-        for (int i = 0; i < n; i++) sum += (a[i] - b[i]) * (a[i] - b[i]);
-        return sqrt(sum);
-    } else {         for (int i = 0; i < n; i++) sum += fabs(a[i] - b[i]);
-        return sum;
-    }
+    for (int i = 0; i < n; i++)
+        sum += (a[i] - b[i]) * (a[i] - b[i]);
+    return sqrt(sum);
 }
 
+double manhattan_distance(double *a, double *b, int n) {
+    double sum = 0.0;
+    for (int i = 0; i < n; i++)
+        sum += fabs(a[i] - b[i]);
+    return sum;
+}
+
+double feature_distance(double *a, double *b, int n, int metric) {
+    if (metric == 0) {
+        return euclidean_distance(a, b, n);
+    } else {
+        return manhattan_distance(a, b, n);
+    }
+}
 double get_grid_distance(int x1, int y1, int x2, int y2, int grid_size, int is_toroidal) {
     double dx = fabs(x1 - x2);
     double dy = fabs(y1 - y2);
